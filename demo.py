@@ -13,9 +13,9 @@ def create_demo_report():
     
     # Sample transcription data (as if from Whisper)
     sample_transcription = {
-        'full_text': "Good morning, this is the daily site inspection for the EAF Holdings construction project. We have completed the foundation work as scheduled. The concrete pour for Level 1 is finished and looks good. We still need to install the plumbing fixtures and complete the drywall installation. The scaffolding is in place and all safety equipment has been verified. Weather has been causing some delays but we're still on track for the scheduled inspections next week.",
+        'full_text': "Good morning, this is the daily site inspection for the V construction project. We have completed the foundation work as scheduled. The concrete pour for Level 1 is finished and looks good. We still need to install the plumbing fixtures and complete the drywall installation. The scaffolding is in place and all safety equipment has been verified. Weather has been causing some delays but we're still on track for the scheduled inspections next week.",
         'segments': [
-            {'start': 0.0, 'end': 3.5, 'text': 'Good morning, this is the daily site inspection for the EAF Holdings construction project.'},
+            {'start': 0.0, 'end': 3.5, 'text': 'Good morning, this is the daily site inspection for the V construction project.'},
             {'start': 3.5, 'end': 7.2, 'text': 'We have completed the foundation work as scheduled.'},
             {'start': 7.2, 'end': 11.8, 'text': 'The concrete pour for Level 1 is finished and looks good.'},
             {'start': 11.8, 'end': 16.5, 'text': 'We still need to install the plumbing fixtures and complete the drywall installation.'},
@@ -64,7 +64,7 @@ def create_demo_report():
             'timestamp': 0.0,
             'description': 'Construction site overview showing foundation area',
             'frame_index': 0,
-            'corresponding_text': 'Good morning, this is the daily site inspection for the EAF Holdings construction project.'
+            'corresponding_text': 'Good morning, this is the daily site inspection for the V construction project.'
         },
         {
             'timestamp': 7.2,

@@ -40,7 +40,7 @@ This is an AI-powered construction site reporting system that automatically proc
 
 1. **Clone the repository**
    ```bash
-   cd "c:\Users\sneha\OneDrive\Desktop\EAF Holding"
+   cd "c:\Users\sneha\OneDrive\Desktop\V Construction"
    ```
 
 2. **Create a virtual environment**
@@ -81,7 +81,7 @@ This is an AI-powered construction site reporting system that automatically proc
 
 ## File Structure
 ```
-EAF Holding/
+V Construction/
 ├── app.py                 # Main Flask application
 ├── requirements.txt       # Python dependencies
 ├── README.md             # This file

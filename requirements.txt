@@ -7,7 +7,7 @@ imageio-ffmpeg
 pydub
 pytz
 requests
-opencv-python
+opencv-python-headless
 Pillow
 numpy
 # Pin torch to your env as needed (CPU/CUDA). Example below is a placeholder:

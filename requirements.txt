@@ -14,3 +14,4 @@ numpy
 torch
 reportlab>=3.6.13
 gunicorn
+flask-cors

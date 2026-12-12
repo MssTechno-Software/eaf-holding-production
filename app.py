@@ -9,6 +9,8 @@ from moviepy import VideoFileClip  # MoviePy 2.x import
 import imageio_ffmpeg
 import pytz
 import requests
+from flask import Flask, request, send_file, jsonify
+from flask_cors import CORS
 
 # ---------- Torch (optional; avoid DLL crash on Windows) ----------
 try:
@@ -50,10 +52,21 @@ os.environ["PATH"] = os.path.dirname(FFMPEG_EXE) + os.pathsep + os.environ.get("
 AudioSegment.converter = FFMPEG_EXE
 
 # Flask
-app = Flask(__name__, template_folder="templates", static_folder="static")
+#app = Flask(__name__, template_folder="templates", static_folder="static")
+app = Flask(__name__, static_folder="static")
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "your-secret-key-here")
 app.config["UPLOAD_FOLDER"] = "uploads"
 app.config["MAX_CONTENT_LENGTH"] = 500 * 1024 * 1024
+
+CORS(
+    app,
+    resources={r"/*": {"origins": [
+        "https://your-frontend-domain.com",
+        "http://localhost:3000"
+        "http://localhost:5173",
+    ]}},
+    expose_headers=["Content-Disposition"],
+)
 os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 os.makedirs("static/reports", exist_ok=True)
 
@@ -83,23 +96,6 @@ def get_weather_toronto():
     except Exception:
         return {"temperature": "N/A", "wind_speed": "N/A", "conditions": "Error fetching weather", "location": "Toronto, Canada"}
 
-# def split_audio_by_size(file_path, max_size_bytes=25 * 1024 * 1024):
-#     audio = AudioSegment.from_file(file_path)
-#     bitrate = mediainfo(file_path).get("bit_rate")
-#     bitrate_kbps = int(float(bitrate) / 1000) if bitrate else 192
-#     if os.path.getsize(file_path) <= max_size_bytes:
-#         return [file_path]
-#     max_secs = (max_size_bytes * 8) / (bitrate_kbps * 1000)
-#     chunks, start_ms, idx = [], 0, 0
-#     while start_ms < len(audio):
-#         end_ms = start_ms + int(max_secs * 1000)
-#         chunk = audio[start_ms:end_ms]
-#         out = f"{os.path.splitext(file_path)[0]}_chunk{idx}.mp3"
-#         chunk.export(out, format="mp3", bitrate="192k")
-#         chunks.append(out)
-#         start_ms = end_ms
-#         idx += 1
-#     return chunks
 
 def split_audio_by_size(file_path, max_size_bytes=25 * 1024 * 1024):
     audio = AudioSegment.from_file(file_path)
@@ -303,16 +299,47 @@ def generate_pdf(report_data, pdf_path):
     c.save()
 
 # ------------------------------ Routes ------------------------------
+# @app.route("/")
+# def index():
+#     return render_template("index.html")
+
 @app.route("/")
 def index():
-    return render_template("index.html")
+    return jsonify({"status": "ok", "service": "V cons backend"})
+
+# @app.route("/upload", methods=["POST"])
+# def upload_video():
+#     try:
+#         if "video" not in request.files or request.files["video"].filename == "":
+#             flash("No video file selected")
+#             return redirect(url_for("index"))
+
+#         file = request.files["video"]
+#         filename = secure_filename(file.filename)
+#         ts = datetime.now(pytz.timezone("US/Eastern")).strftime("%Y%m%d_%H%M%S")
+#         filename = f"{ts}_{filename}"
+#         video_path = os.path.join(app.config["UPLOAD_FOLDER"], filename)
+#         file.save(video_path)
+
+#         report_data = process_video(video_path)
+
+#         report_filename = f"report_{ts}.json"
+#         report_path = os.path.join("static/reports", report_filename)
+#         with open(report_path, "w") as f:
+#             json.dump(report_data, f, indent=2)
+
+#         return render_template("report.html", report=report_data, report_filename=report_filename)
+#     except Exception:
+#         logger.exception("Upload error")
+#         flash("Error processing video")
+#         return redirect(url_for("index"))
+
 
 @app.route("/upload", methods=["POST"])
 def upload_video():
     try:
         if "video" not in request.files or request.files["video"].filename == "":
-            flash("No video file selected")
-            return redirect(url_for("index"))
+            return jsonify({"error": "No video file selected"}), 400
 
         file = request.files["video"]
         filename = secure_filename(file.filename)
@@ -328,12 +355,12 @@ def upload_video():
         with open(report_path, "w") as f:
             json.dump(report_data, f, indent=2)
 
-        return render_template("report.html", report=report_data, report_filename=report_filename)
+        status = 200 if report_data.get("processing_status") == "completed" else 500
+        return jsonify({"report": report_data, "report_filename": report_filename}), status
     except Exception:
         logger.exception("Upload error")
-        flash("Error processing video")
-        return redirect(url_for("index"))
-
+        return jsonify({"error": "Error processing video"}), 500
+    
 def process_video(video_path):
     try:
         weather = get_weather_toronto()
@@ -380,18 +407,39 @@ def process_video(video_path):
         logger.exception("Video processing failed")
         return {"error": "processing_failed", "processing_status": "failed"}
 
+# @app.route("/download_pdf/<filename>")
+# def download_pdf(filename):
+#     json_path = os.path.join("static/reports", filename)
+#     pdf_path = os.path.join("static/reports", filename.replace(".json", ".pdf"))
+#     with open(json_path) as f:
+#         report_data = json.load(f)
+#     generate_pdf(report_data, pdf_path)
+#     return send_file(pdf_path, as_attachment=True)
+
+# @app.route("/download_report/<filename>")
+# def download_report(filename):
+#     path = os.path.join("static/reports", filename)
+#     return send_file(path, as_attachment=True)
+
 @app.route("/download_pdf/<filename>")
 def download_pdf(filename):
+    filename = secure_filename(filename)
     json_path = os.path.join("static/reports", filename)
+    if not os.path.exists(json_path):
+        return jsonify({"error": "Report not found"}), 404
     pdf_path = os.path.join("static/reports", filename.replace(".json", ".pdf"))
     with open(json_path) as f:
         report_data = json.load(f)
     generate_pdf(report_data, pdf_path)
     return send_file(pdf_path, as_attachment=True)
 
+
 @app.route("/download_report/<filename>")
 def download_report(filename):
+    filename = secure_filename(filename)
     path = os.path.join("static/reports", filename)
+    if not os.path.exists(path):
+        return jsonify({"error": "Report not found"}), 404
     return send_file(path, as_attachment=True)
 
 # ------------------------------ Main ------------------------------

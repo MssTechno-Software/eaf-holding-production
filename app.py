@@ -64,6 +64,7 @@ CORS(
         "https://your-frontend-domain.com",
         "http://localhost:3000"
         "http://localhost:5173",
+        "https://vconstructions.vercel.app",
     ]}},
     expose_headers=["Content-Disposition"],
 )
